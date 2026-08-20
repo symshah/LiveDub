@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg: #12101a;
+    --panel: #1b1826;
+    --line: #2e2942;
+    --text: #ece9f5;
+    --muted: #948daf;
+    --accent: #8b5cf6;
+    --accent-hi: #a78bfa;
+    --ok: #34d399;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    width: 340px; margin: 0; padding: 14px;
+    background: var(--bg); color: var(--text);
+    font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  h1 {
+    margin: 0 0 2px; font-size: 15px; font-weight: 650;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #4b4560; flex: none;
+  }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.err { background: var(--bad); }
+  .sub { color: var(--muted); font-size: 11.5px; margin-bottom: 12px; }
+
+  button.main {
+    width: 100%; padding: 10px; border: 0; border-radius: 9px;
+    background: var(--accent); color: #fff; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background .15s;
+  }
+  button.main:hover { background: var(--accent-hi); }
+  button.main.stop { background: #3f3a54; }
+  button.main.stop:hover { background: #4b4566; }
+
+  .status {
+    margin-top: 10px; padding: 9px 10px; border-radius: 8px;
+    background: var(--panel); border: 1px solid var(--line);
+    font-size: 12px; min-height: 34px;
+  }
+  .status .lbl { color: var(--muted); font-size: 11px; }
+  .status .line { margin-top: 3px; color: var(--accent-hi); }
+  .status.err { border-color: #6b2b2b; }
+  .status.err .line { color: var(--bad); }
+
+  .presets { display: flex; gap: 6px; margin-top: 10px; }
+  .presets button {
+    flex: 1; padding: 6px 4px; font-size: 11px; cursor: pointer;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 7px;
+  }
+  .presets button:hover { border-color: var(--accent); }
+  .presets button.active { background: var(--accent); border-color: var(--accent); }
+
+  details {
+    margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px;
+  }
+  summary {
+    cursor: pointer; color: var(--muted); font-size: 12px;
+    list-style: none; user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: '\25B8 '; }
+  details[open] summary::before { content: '\25BE '; }
+
+  label { display: block; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  input, select {
+    width: 100%; margin-top: 3px; padding: 6px 8px;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; font-size: 12px;
+  }
+  .row { display: flex; gap: 8px; }
+  .row > div { flex: 1; }
+  .hint { font-size: 10.5px; color: #6f6889; margin-top: 3px; }
+  .save {
+    width: 100%; margin-top: 12px; padding: 7px; border: 1px solid var(--line);
+    border-radius: 7px; background: transparent; color: var(--text);
+    cursor: pointer; font-size: 12px;
+  }
+  .save:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+  <h1><span class="dot" id="dot"></span> LiveDub</h1>
+  <div class="sub">Local AI dubbing &mdash; Whisper + your LM Studio model</div>
+
+  <button class="main" id="toggle">Start dubbing this tab</button>
+
+  <div class="status" id="status">
+    <div class="lbl" id="statusLabel">Idle</div>
+    <div class="line" id="statusLine"></div>
+  </div>
+
+  <div class="presets">
+    <button data-preset="fast">Fastest</button>
+    <button data-preset="balanced">Balanced</button>
+    <button data-preset="accurate">Most accurate</button>
+  </div>
+  <div class="hint" id="presetHint">Fastest cuts the delay by splitting sooner; accurate waits for whole sentences.</div>
+
+  <details id="settings">
+    <summary>Settings</summary>
+
+    <label>Spoken language of the video
+      <select id="sourceLang">
+        <option value="auto">Detect automatically</option>
+        <option value="hi">Hindi</option>
+        <option value="ur">Urdu</option>
+        <option value="ar">Arabic</option>
+        <option value="es">Spanish</option>
+        <option value="fr">French</option>
+        <option value="de">German</option>
+        <option value="ja">Japanese</option>
+        <option value="ko">Korean</option>
+        <option value="zh">Chinese</option>
+        <option value="ru">Russian</option>
+        <option value="pt">Portuguese</option>
+        <option value="it">Italian</option>
+        <option value="tr">Turkish</option>
+        <option value="fa">Persian</option>
+        <option value="bn">Bengali</option>
+        <option value="ta">Tamil</option>
+        <option value="te">Telugu</option>
+        <option value="th">Thai</option>
+        <option value="vi">Vietnamese</option>
+        <option value="id">Indonesian</option>
+        <option value="pl">Polish</option>
+        <option value="nl">Dutch</option>
+        <option value="en">English</option>
+      </select>
+      <div class="hint">Picking the real language is faster and more accurate than auto.</div>
+    </label>
+
+    <label>Dub into
+      <input id="targetLang" value="English" />
+    </label>
+
+    <label>Translator
+      <select id="translator">
+        <option value="builtin">Built-in - fast, no LM Studio</option>
+        <option value="lmstudio">LM Studio - your own model</option>
+      </select>
+      <div class="hint">Built-in needs install_translator.bat. It's much faster;
+        LM Studio keeps context between lines.</div>
+    </label>
+
+    <label>Natural voices (Kokoro)
+      <select id="neuralVoices">
+        <option value="true">On</option>
+        <option value="false">Off - use Windows voices</option>
+      </select>
+      <div class="hint">Needs install_voices.bat. Falls back automatically.</div>
+    </label>
+
+    <label>Switch voice by speaker
+      <select id="autoGender">
+        <option value="true">On - male/female automatically</option>
+        <option value="false">Off - one voice for everyone</option>
+      </select>
+    </label>
+
+    <div class="row">
+      <div>
+        <label>Male below (Hz)
+          <input id="genderMaleMax" type="number" step="1" min="70" max="240" />
+        </label>
+      </div>
+      <div>
+        <label>Female above (Hz)
+          <input id="genderFemaleMin" type="number" step="1" min="90" max="300" />
+        </label>
+      </div>
+    </div>
+    <div class="hint">Below the first number = male voice, above the second =
+      female voice. Pitches in between are treated as unclear and keep whoever
+      spoke last. Widen the gap for fewer wrong switches, narrow it for more
+      responsive switching. Defaults 155 and 190.</div>
+
+    <div class="row">
+      <div>
+        <label>Female voice
+          <select id="voiceFemale">
+            <option value="af_heart">Heart (US)</option>
+            <option value="af_bella">Bella (US)</option>
+            <option value="af_nicole">Nicole (US)</option>
+            <option value="af_sarah">Sarah (US)</option>
+            <option value="af_nova">Nova (US)</option>
+            <option value="af_sky">Sky (US)</option>
+            <option value="bf_emma">Emma (UK)</option>
+            <option value="bf_isabella">Isabella (UK)</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Male voice
+          <select id="voiceMale">
+            <option value="am_michael">Michael (US)</option>
+            <option value="am_adam">Adam (US)</option>
+            <option value="am_puck">Puck (US)</option>
+            <option value="am_fenrir">Fenrir (US)</option>
+            <option value="am_liam">Liam (US)</option>
+            <option value="bm_george">George (UK)</option>
+            <option value="bm_daniel">Daniel (UK)</option>
+            <option value="bm_lewis">Lewis (UK)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <label>Windows voice (only used as fallback)
+      <select id="voiceName"><option value="">Automatic</option></select>
+    </label>
+
+    <div class="row">
+      <div>
+        <label>Voice speed
+          <input id="voiceSpeed" type="number" step="0.05" min="0.5" max="2" />
+        </label>
+      </div>
+      <div>
+        <label>Original volume
+          <input id="duckVolume" type="number" step="0.05" min="0" max="1" />
+        </label>
+      </div>
+    </div>
+    <div class="hint">Original volume is how loud the movie stays while the dub speaks.</div>
+
+    <label>Windows voice speed
+      <input id="rate" type="number" step="0.05" min="0.5" max="2" />
+    </label>
+
+    <label>LM Studio server
+      <input id="lmstudioUrl" />
+    </label>
+
+    <label>LM Studio model name
+      <input id="lmstudioModel" />
+      <div class="hint">Copy the model id from LM Studio's Developer tab.</div>
+    </label>
+
+    <label>LiveDub server
+      <input id="serverUrl" />
+    </label>
+
+    <div class="row">
+      <div>
+        <label>Min line (s)
+          <input id="minSegment" type="number" step="0.1" min="0.5" max="5" />
+        </label>
+      </div>
+      <div>
+        <label>Max line (s)
+          <input id="maxSegment" type="number" step="0.5" min="2" max="20" />
+        </label>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Pause split (ms)
+          <input id="silenceMs" type="number" step="50" min="150" max="2000" />
+        </label>
+      </div>
+      <div>
+        <label>Mic gate
+          <input id="threshold" type="number" step="0.002" min="0" max="0.2" />
+        </label>
+      </div>
+    </div>
+    <div class="hint">Raise the gate if music triggers false lines; lower it if quiet dialogue is missed.</div>
+
+    <button class="save" id="save">Save settings</button>
+  </details>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# --- Machine-specific / local junk (never pushed) ---
+venv/
+__pycache__/
+*.pyc
+*.pyd
+*.pyo
+
+# Models are DOWNLOADED at install time by setup.bat / install_*.bat —
+# never commit weights (multi-GB, broken for contributors who need a fresh copy).
+server/models/
+*.part
+*.wav
+voice_sample.wav
+
+# --- Build artifacts ---
+build/
+dist/
+*.zip
+*.7z
+
+# --- Editor / OS noise ---
+.vscode/
+.idea/
+*.swp
+Desktop.ini
+Thumbs.db
+
+# --- Secrets guard (create your own) ---
+.env
+.env.*
+*.local
+config.local.*

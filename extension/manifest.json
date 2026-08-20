@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "LiveDub - Local AI Dubbing",
+  "version": "1.0.0",
+  "description": "Real-time dubbing of any video on any site, using local Whisper + LM Studio. Fully offline and free.",
+  "permissions": [
+    "tabCapture",
+    "offscreen",
+    "storage",
+    "activeTab",
+    "tts"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LiveDub"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["capture-worklet.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
